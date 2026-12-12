@@ -1778,6 +1778,11 @@ const DATA = {"places":[{"n":"화성남양농협하나로마트 본점","g":"mar
 if (window.HWASEONG_CLINIC && window.HWASEONG_CLINIC.length){
   DATA.places = DATA.places.concat(window.HWASEONG_CLINIC);
 }
+/* 공원·놀이터·키즈카페도 표준 템플릿처럼 places 묶음에 넣어 목록에 쓴다(parks 배열은 비워 둔다). */
+if (DATA.parks && DATA.parks.length){
+  DATA.places = DATA.places.concat(DATA.parks);
+  DATA.parks = [];
+}
 
 const PLACES = DATA.places, KIDS = DATA.kids, PARKS = DATA.parks;
 /* 지난 행사 자동 숨김 — 종료일이 오늘(한국시간)보다 이전인 행사는 목록·탭 숫자에서 뺀다 (2026-12-11 추가) */
