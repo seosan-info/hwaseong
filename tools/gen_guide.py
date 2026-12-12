@@ -612,12 +612,16 @@ border-radius:5px;padding:2px 6px}
 .links{margin:7px 0 0;font-size:12.5px;display:flex;gap:6px;flex-wrap:wrap}
 .links a{display:inline-block;padding:3px 9px;border-radius:999px;border:1px solid var(--green-s);
 background:var(--green-s);color:var(--green-d);text-decoration:none;font-weight:700}
+/* 자료 표는 좁은 화면에서 칸이 눌리지 않도록 최소 폭을 주고, 넘치면 scrollwrap 안에서 가로로 넘긴다 */
 .scrollwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin:0 0 12px}
+.scrollwrap>table{min-width:560px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top;white-space:nowrap}
 th{background:#fafbf8;font-size:12px;color:var(--ink2)}
 td.w{white-space:normal;min-width:120px}
 td.cell{white-space:normal;overflow-wrap:anywhere}
+td.cell.num,td.cell.nw{white-space:nowrap}
+td.cell.w{white-space:normal;overflow-wrap:anywhere;min-width:150px}
 .sum{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:6px}
 .sum li{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px}
 .sum b{color:var(--gold)}
@@ -1624,6 +1628,21 @@ def build_dong_page(site: Site, nm: str):
 
 
 # ── 버스 페이지
+_RE_TIME = re.compile(r"\d{1,2}:\d{2}")
+
+
+def _cell_cls(v) -> str:
+    """표 칸 클래스. 시각·짧은 값은 줄바꿈하지 않고(nowrap), 긴 설명만 줄바꿈을 허용한다."""
+    plain = re.sub(r"<[^>]+>", "", "" if v is None else str(v)).strip()
+    if not plain:
+        return "cell"
+    if _RE_TIME.fullmatch(plain):
+        return "cell num"
+    if len(plain) <= 16:
+        return "cell nw"
+    return "cell w"
+
+
 def _table(headers, rows, cls="", raw_cols=()):
     """표를 만든다. raw_cols 에 1부터 센 열 번호를 넣으면 그 열은 HTML 그대로 넣는다(링크용)."""
     out = ['<div class="scrollwrap"><table>']
@@ -1631,10 +1650,11 @@ def _table(headers, rows, cls="", raw_cols=()):
     for r in rows:
         cells = []
         for ci, v in enumerate(r, 1):
+            cls = _cell_cls(v)
             if ci in raw_cols:
-                cells.append(f'<td class="cell">{v if v not in (None, "") else "-"}</td>')
+                cells.append(f'<td class="{cls}">{v if v not in (None, "") else "-"}</td>')
             else:
-                cells.append(f'<td class="cell">{esc(v)}</td>' if v not in (None, "") else '<td class="cell">-</td>')
+                cells.append(f'<td class="{cls}">{esc(v)}</td>' if v not in (None, "") else f'<td class="{cls}">-</td>')
         out.append("<tr>" + "".join(cells) + "</tr>")
     out.append("</tbody></table></div>")
     return "\n".join(out)
@@ -1736,7 +1756,7 @@ def _routes_sections(bus, site_name=""):
                     if url else "")
             rows.append([r.get("dest"), r.get("kind"), r.get("dur"), r.get("fare"), when, link, r.get("note")])
         secs.append(("시외·고속·공항·기차 노선",
-                     "동탄역·병점역·수원역·수원터미널에서 출발하는 노선입니다. 요금은 2026년 10월 1일 인상 값을 반영한 참고값이며, 실제 좌석·등급·요금은 예매처에서 날짜와 시간을 골라 확인하세요.",
+                     "동탄역·병점역·수원역·수원터미널에서 출발하는 노선입니다. 요금과 출발 시각은 좌석 등급·운행일마다 달라 표에는 \"예매처 확인\"으로 적었습니다. 예매 링크에서 날짜와 시간을 골라 실제 요금·시각을 확인하세요.",
                      _table(["행선지", "구분", "소요", "요금", "출발 시각", "예매", "비고"], rows, raw_cols=(6,))))
     elif tr:
         rows = []
@@ -1895,10 +1915,11 @@ def build_bus_page(site: Site, tabs: list):
         ]
         secs.append(("실시간 도착·운행 위치", "", "\n".join(live)))
     title = f"{site.label} 버스 시간표 — 시내버스 실시간 도착·첫차 막차·시외버스 요금 | {site.label} 생활정보"
-    desc = (f"{site.label} 시내버스 시간표와 실시간 도착, 첫차·막차, 시외·고속버스 행선지별 출발 시각과 요금을 정리했습니다. "
+    desc = (f"{site.label} 시내버스 시간표와 실시간 도착, 첫차·막차, 시외·고속버스 행선지와 예매처를 정리했습니다. "
             f"버스 탈 때 바로 찾아볼 수 있게 표로 옮겼습니다.")
     h1 = f"{site.label} 버스노선표 — 시내버스·시외버스 시간표"
-    lead = f"{site.label}에서 타는 시내버스 노선과 정류장, 시외·고속버스 시간표입니다. 노선·경유지·첫차·막차·요금을 표로 정리했습니다."
+    lead = (f"{site.label}에서 타는 시내버스 노선과 시외·고속버스 노선입니다. "
+            f"시내버스는 노선·기점·종점과 첫차·막차를, 시외·고속·기차는 행선지·소요 시간·예매처와 확인된 출발 시각을 표로 정리했습니다.")
     body = []
     for t, note, html in secs:
         body.append(f"<h2>{esc(t)}</h2>")

@@ -55,12 +55,16 @@ border-radius:5px;padding:2px 6px}
 .links{margin:7px 0 0;font-size:12.5px;display:flex;gap:6px;flex-wrap:wrap}
 .links a{display:inline-block;padding:3px 9px;border-radius:999px;border:1px solid var(--green-s);
 background:var(--green-s);color:var(--green-d);text-decoration:none;font-weight:700}
+/* 자료 표는 좁은 화면에서 칸이 눌리지 않도록 최소 폭을 주고, 넘치면 scrollwrap 안에서 가로로 넘긴다 */
 .scrollwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:var(--paper);margin:0 0 12px}
+.scrollwrap>table{min-width:560px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:top;white-space:nowrap}
 th{background:#fafbf8;font-size:12px;color:var(--ink2)}
 td.w{white-space:normal;min-width:120px}
 td.cell{white-space:normal;overflow-wrap:anywhere}
+td.cell.num,td.cell.nw{white-space:nowrap}
+td.cell.w{white-space:normal;overflow-wrap:anywhere;min-width:150px}
 .sum{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:6px}
 .sum li{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13.5px}
 .sum b{color:var(--gold)}
